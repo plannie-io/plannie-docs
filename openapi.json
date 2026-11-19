@@ -152,6 +152,17 @@
             "in": "query",
             "name": "q",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "event"
+              ]
+            },
+            "in": "query",
+            "name": "layer",
+            "required": false
           }
         ],
         "responses": {
@@ -638,7 +649,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "Returns the household’s tasks, oldest due first. Filter by `dueDate` (YYYY-MM-DD), `memberId`, or `completed=true|false`.",
+        "description": "Returns the household’s to-dos, oldest due first. Filter by `dueDate` (YYYY-MM-DD, the household’s local day), `memberId`, or `completed=true|false`. Tasks live on the family’s shared To-do list (created when there is none), so they show up on the Lists screen; `listId` names it. These routes only reach that list. For other lists, subtasks, descriptions or several assignees, use the `/v1/lists` endpoints (`lists.*` scopes).",
         "parameters": [
           {
             "schema": {
@@ -682,7 +693,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "Adds a to-do to the task board, assigned to one member (`memberId`), with an optional `dueDate`. API-created tasks carry sparkle attribution in the app. Pass `id` to make the create idempotent — replaying the same id returns the existing task with 200 instead of creating a duplicate.",
+        "description": "Adds a to-do assigned to one member (`memberId`), with an optional `dueDate` (a day, no time). API-created tasks carry sparkle attribution in the app. Pass `id` to make the create idempotent — replaying the same id returns the existing task with 200 instead of creating a duplicate. Tasks live on the family’s shared To-do list (created when there is none), so they show up on the Lists screen; `listId` names it. These routes only reach that list. For other lists, subtasks, descriptions or several assignees, use the `/v1/lists` endpoints (`lists.*` scopes).",
         "requestBody": {
           "required": true,
           "content": {
@@ -731,7 +742,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "Partially updates a task’s label, assignee, or due date. Set `completedAt` to a timestamp to check the task off, or to `null` to un-complete it.",
+        "description": "Partially updates a task’s label, assignee, or due date. Set `completedAt` to a timestamp to check the task off (it is recorded as now), or to `null` to un-complete it.  Tasks live on the family’s shared To-do list (created when there is none), so they show up on the Lists screen; `listId` names it. These routes only reach that list. For other lists, subtasks, descriptions or several assignees, use the `/v1/lists` endpoints (`lists.*` scopes).",
         "requestBody": {
           "required": true,
           "content": {
@@ -786,7 +797,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "Permanently removes a task from the board.",
+        "description": "Permanently removes a to-do (and its subtasks) from its list. Tasks live on the family’s shared To-do list (created when there is none), so they show up on the Lists screen; `listId` names it. These routes only reach that list. For other lists, subtasks, descriptions or several assignees, use the `/v1/lists` endpoints (`lists.*` scopes).",
         "parameters": [
           {
             "schema": {
@@ -2278,7 +2289,7 @@
         "tags": [
           "recipes"
         ],
-        "description": "Returns the household’s active (non-archived) recipes: name, emoji, prep time, ingredients, and instructions.",
+        "description": "Returns the household’s active (non-archived) recipes: name, emoji, prep time, servings, ingredients and instructions as plain text, plus the same as structured data (`ingredientsStructured`, `steps`), cuisine and meal-type tags, the household rating with its one comment (`rating`, `ratingComment`), and where an imported recipe came from: `sourceUrl`, `sourcePlatform` (`web`, `tiktok`, `instagram`, `youtube`, `facebook` or `pinterest`), and for a social post the creator (`sourceAuthorName`, `sourceAuthorUrl`). The source fields are null for recipes made in Plannie.",
         "responses": {
           "200": {
             "description": "Default Response"
@@ -2290,7 +2301,7 @@
         "tags": [
           "recipes"
         ],
-        "description": "Adds a recipe to the household recipe box. `ingredients` is a plain list of strings — it also feeds grocery-list generation.",
+        "description": "Adds a recipe to the household recipe box. `ingredients` is a plain list of strings — it also feeds grocery-list generation. Optionally send `ingredientsStructured` and `steps` instead (they win when both are sent); the plain fields are then derived from them.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2326,7 +2337,153 @@
                   },
                   "instructions": {
                     "type": "string",
-                    "maxLength": 5000
+                    "maxLength": 5000,
+                    "nullable": true
+                  },
+                  "ingredientsStructured": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "quantity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000,
+                          "nullable": true,
+                          "default": null
+                        },
+                        "quantityMax": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "nullable": true,
+                          "default": null
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "allergens": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "gluten",
+                              "lactose",
+                              "milk_protein",
+                              "egg",
+                              "nuts",
+                              "peanuts",
+                              "fish",
+                              "shellfish",
+                              "soy",
+                              "sesame",
+                              "vegetarian",
+                              "vegan",
+                              "pork_free"
+                            ]
+                          },
+                          "maxItems": 20,
+                          "default": []
+                        },
+                        "optional": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "original": {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        "group": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 100
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "section": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 100
+                  },
+                  "servings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "cuisines": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "american",
+                        "british",
+                        "caribbean",
+                        "chinese",
+                        "french",
+                        "german",
+                        "greek",
+                        "indian",
+                        "italian",
+                        "japanese",
+                        "korean",
+                        "mediterranean",
+                        "mexican",
+                        "middle_eastern",
+                        "nordic",
+                        "spanish",
+                        "thai",
+                        "vietnamese",
+                        "other"
+                      ]
+                    },
+                    "maxItems": 4
+                  },
+                  "mealTypes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "breakfast",
+                        "lunch",
+                        "dinner",
+                        "snack",
+                        "dessert"
+                      ]
+                    },
+                    "maxItems": 5
                   }
                 },
                 "required": [
@@ -2350,7 +2507,7 @@
         "tags": [
           "recipes"
         ],
-        "description": "Partially updates a recipe; omitted fields are left unchanged.",
+        "description": "Partially updates a recipe; omitted fields are left unchanged. Sending plain `ingredients` / `instructions` replaces the structured data with a fresh parse of that text; `ingredientsStructured` / `steps` win over the plain fields.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2378,15 +2535,159 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 200
+                      "maxLength": 4000
                     },
-                    "maxItems": 100,
-                    "default": []
+                    "maxItems": 1000
                   },
                   "instructions": {
                     "type": "string",
-                    "maxLength": 5000
+                    "maxLength": 1000000,
+                    "nullable": true
+                  },
+                  "ingredientsStructured": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "quantity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000,
+                          "nullable": true,
+                          "default": null
+                        },
+                        "quantityMax": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "nullable": true,
+                          "default": null
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "allergens": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "gluten",
+                              "lactose",
+                              "milk_protein",
+                              "egg",
+                              "nuts",
+                              "peanuts",
+                              "fish",
+                              "shellfish",
+                              "soy",
+                              "sesame",
+                              "vegetarian",
+                              "vegan",
+                              "pork_free"
+                            ]
+                          },
+                          "maxItems": 20,
+                          "default": []
+                        },
+                        "optional": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "original": {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        "group": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 100
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "section": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 100
+                  },
+                  "servings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "cuisines": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "american",
+                        "british",
+                        "caribbean",
+                        "chinese",
+                        "french",
+                        "german",
+                        "greek",
+                        "indian",
+                        "italian",
+                        "japanese",
+                        "korean",
+                        "mediterranean",
+                        "mexican",
+                        "middle_eastern",
+                        "nordic",
+                        "spanish",
+                        "thai",
+                        "vietnamese",
+                        "other"
+                      ]
+                    },
+                    "maxItems": 4
+                  },
+                  "mealTypes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "breakfast",
+                        "lunch",
+                        "dinner",
+                        "snack",
+                        "dessert"
+                      ]
+                    },
+                    "maxItems": 5
                   }
                 },
                 "additionalProperties": false
@@ -2417,6 +2718,81 @@
           "recipes"
         ],
         "description": "Archives the recipe (it disappears from the recipe box); meals already scheduled with it keep working.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/recipes/{id}/rating": {
+      "put": {
+        "summary": "Rate a recipe",
+        "tags": [
+          "recipes"
+        ],
+        "description": "Sets the household’s own 1–5 star rating for the recipe, replacing any earlier one, and optionally its one comment on the recipe.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "nullable": true,
+                    "description": "The household's one comment on the recipe (at most 500 characters). Omit to keep the current one; an empty string or null removes it."
+                  }
+                },
+                "required": [
+                  "stars"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a recipe rating",
+        "tags": [
+          "recipes"
+        ],
+        "description": "Clears the household’s rating for the recipe, and its comment.",
         "parameters": [
           {
             "schema": {
@@ -2475,11 +2851,11 @@
     },
     "/v1/meals/grocery/items": {
       "post": {
-        "summary": "Add one ingredient to the grocery list",
+        "summary": "Add ingredients to the grocery list",
         "tags": [
           "meals"
         ],
-        "description": "Adds a single ingredient as an unchecked item to a list — `listId` if given, otherwise the household’s \"Groceries\" list (created if missing). If an unchecked or checked item with the same text already exists at the top level, nothing is added and `added` is false.",
+        "description": "Adds an ingredient as an unchecked item to a list — `listId` if given, otherwise the household’s \"Groceries\" list (created if missing). If an unchecked or checked item with the same text already exists at the top level, nothing is added and `added` is false. Send `ingredients` (1–100 lines) instead of `ingredient` to add several at once: lines already on the list (or repeated, ignoring case) are skipped, and the response is `{ listId, added, total }` with `added` the number of items created and `total` the number of distinct lines sent.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2492,14 +2868,21 @@
                     "minLength": 1,
                     "maxLength": 200
                   },
+                  "ingredients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
                   "listId": {
                     "type": "string",
                     "format": "uuid"
                   }
                 },
-                "required": [
-                  "ingredient"
-                ],
                 "additionalProperties": false
               }
             }
@@ -2514,11 +2897,11 @@
     },
     "/v1/meals/": {
       "get": {
-        "summary": "Get the meal plan for a week",
+        "summary": "Get the meal plan for a week or a date range",
         "tags": [
           "meals"
         ],
-        "description": "Returns the scheduled meals (with their full recipes) for the 7 days starting at `weekStart` (YYYY-MM-DD).",
+        "description": "Returns the scheduled meals (with their full recipes) for either the 7 days starting at `weekStart` (YYYY-MM-DD), or the inclusive range `from`..`to` (YYYY-MM-DD, at most 31 days apart).",
         "parameters": [
           {
             "schema": {
@@ -2527,7 +2910,25 @@
             },
             "in": "query",
             "name": "weekStart",
-            "required": true
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
           }
         ],
         "responses": {

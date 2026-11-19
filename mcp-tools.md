@@ -148,7 +148,7 @@ Get the scheduled meals for the 7-day week starting at weekStart, including each
 
 ### `list_recipes`
 
-List the household recipe library (id, name, emoji, ingredients). Use this to find a recipeId for set_meal, or to check whether a recipe already exists before creating a new one.
+List the household recipe library (id, name, emoji, servings, prep time, ingredients and instructions as plain text, structured ingredients with amount/unit/name, steps, cuisine and meal-type tags, the household star rating, and where an imported recipe came from: sourceUrl, sourcePlatform (web, tiktok, instagram, youtube, facebook or pinterest) and, for a social post, the creator as sourceAuthorName/sourceAuthorUrl). Use this to find a recipeId for set_meal, or to check whether a recipe already exists before creating a new one.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |

@@ -106,6 +106,8 @@ The household recipe box that meal planning draws from. Scopes: `meals.read` / `
 | `POST /v1/recipes/` | Create a recipe |
 | `PATCH /v1/recipes/{id}` | Update a recipe |
 | `DELETE /v1/recipes/{id}` | Delete a recipe |
+| `PUT /v1/recipes/{id}/rating` | Rate a recipe |
+| `DELETE /v1/recipes/{id}/rating` | Remove a recipe rating |
 
 ## meals
 
@@ -114,8 +116,8 @@ The weekly meal plan: breakfast, lunch, dinner and snack slots per day. Scopes: 
 | Endpoint | Summary |
 | --- | --- |
 | `POST /v1/meals/grocery` | Generate a grocery list from the meal plan |
-| `POST /v1/meals/grocery/items` | Add one ingredient to the grocery list |
-| `GET /v1/meals/` | Get the meal plan for a week |
+| `POST /v1/meals/grocery/items` | Add ingredients to the grocery list |
+| `GET /v1/meals/` | Get the meal plan for a week or a date range |
 | `POST /v1/meals/` | Schedule a meal |
 | `PATCH /v1/meals/{id}` | Move a scheduled meal |
 | `DELETE /v1/meals/{id}` | Remove a meal from the plan |
