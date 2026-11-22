@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Generated from a live `tools/list` call against `https://api.plannie.io/mcp`. 27 tools.
+Generated from a live `tools/list` call against `https://api.plannie.io/mcp`. 29 tools.
 
 ### `list_events`
 
@@ -153,9 +153,36 @@ List the household recipe library (id, name, emoji, servings, prep time, ingredi
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 
+### `create_recipe`
+
+Save a full recipe to the household library: name, ingredients, steps, servings and time. Write it in the language the person is using; do not translate. If a recipe with that name may already exist, check list_recipes first and use update_recipe on it. To put the new recipe on the meal plan, pass the returned id to set_meal.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | **yes** |  |
+| `ingredients` | `array` | no | The whole ingredient list, one per line with amount and unit, e.g. "800 g chuck steak" or "2 dl red wine". Amounts are parsed for scaling and shopping lists. |
+| `instructions` | `string` | no | All the steps, numbered ("1. Brown the meat.", "2. Add the wine."), each step on its own line. |
+| `servings` | `integer` | no | How many people the amounts are for |
+| `prepMinutes` | `integer` | no | Total time in minutes |
+| `emoji` | `string` | no | One emoji for the dish |
+
+### `update_recipe`
+
+Change an existing recipe, or fill in one that only has a name. Fields you leave out are unchanged. ingredients and instructions each replace what is stored, so send the complete list or the complete steps, not just the changed line (read the current ones with list_recipes).
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `recipeId` | `string` | **yes** | Recipe id from list_recipes or get_meal_plan |
+| `name` | `string` | no |  |
+| `ingredients` | `array` | no | The whole ingredient list, one per line with amount and unit, e.g. "800 g chuck steak" or "2 dl red wine". Amounts are parsed for scaling and shopping lists. |
+| `instructions` | `string` | no | All the steps, numbered ("1. Brown the meat.", "2. Add the wine."), each step on its own line. |
+| `servings` | `integer` | no | How many people the amounts are for |
+| `prepMinutes` | `integer` | no | Total time in minutes |
+| `emoji` | `string` | no | One emoji for the dish |
+
 ### `set_meal`
 
-Schedule a recipe into a meal-plan cell (date + mealType). Provide an existing recipeId (from list_recipes/get_meal_plan) or a recipeName — if no recipe with that name exists yet (case-insensitive match), a bare recipe is created automatically, so this also works for a quick note like "leftovers". Breakfast/lunch/dinner cells hold up to two meals side by side: pass slot 1 for a second meal in the same cell (slot 0 is primary and the default); snack cells only ever use slot 0.
+Schedule a recipe into a meal-plan cell (date + mealType). Provide an existing recipeId (from list_recipes/get_meal_plan) or a recipeName — if no recipe with that name exists yet (case-insensitive match), a recipe with only that name is created, which suits a quick note like "leftovers". When you have ingredients or steps, call create_recipe first and pass its id here (or update_recipe if the recipe exists). Breakfast/lunch/dinner cells hold up to two meals side by side: pass slot 1 for a second meal in the same cell (slot 0 is primary and the default); snack cells only ever use slot 0.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
