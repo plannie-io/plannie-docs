@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Generated from a live `tools/list` call against `https://api.plannie.io/mcp`. 29 tools.
+Generated from a live `tools/list` call against `https://api.plannie.io/mcp`. 31 tools.
 
 ### `list_events`
 
@@ -155,7 +155,7 @@ List the household recipe library (id, name, emoji, servings, prep time, ingredi
 
 ### `create_recipe`
 
-Save a full recipe to the household library: name, ingredients, steps, servings and time. Write it in the language the person is using; do not translate. If a recipe with that name may already exist, check list_recipes first and use update_recipe on it. To put the new recipe on the meal plan, pass the returned id to set_meal.
+Save a full recipe to the household library: name, ingredients, steps, servings and time. Write it in the language the person is using; do not translate. If a recipe with that name may already exist, check list_recipes first and use update_recipe on it. To put the new recipe on the meal plan, pass the returned id to set_meal. A recipe looks much better with a photo: when the recipe comes from a web page, pass that page's main photo of the dish as imageUrl. When the result has a "next" field, follow it to give the recipe a photo.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -165,10 +165,11 @@ Save a full recipe to the household library: name, ingredients, steps, servings 
 | `servings` | `integer` | no | How many people the amounts are for |
 | `prepMinutes` | `integer` | no | Total time in minutes |
 | `emoji` | `string` | no | One emoji for the dish |
+| `imageUrl` | `string` | no | The main photo of the dish on the web page the recipe came from (an http(s) image URL). Plannie stores its own copy. |
 
 ### `update_recipe`
 
-Change an existing recipe, or fill in one that only has a name. Fields you leave out are unchanged. ingredients and instructions each replace what is stored, so send the complete list or the complete steps, not just the changed line (read the current ones with list_recipes).
+Change an existing recipe, or fill in one that only has a name. Fields you leave out are unchanged. ingredients and instructions each replace what is stored, so send the complete list or the complete steps, not just the changed line (read the current ones with list_recipes). To change the photo, use set_recipe_photo.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -180,9 +181,32 @@ Change an existing recipe, or fill in one that only has a name. Fields you leave
 | `prepMinutes` | `integer` | no | Total time in minutes |
 | `emoji` | `string` | no | One emoji for the dish |
 
+### `find_recipe_photos`
+
+Search stock photos (Pexels) of a dish, to give a recipe a photo when you have none from its source. Returns the search query and photos (id, alt text, thumbUrl, photographer credit); pick the one that best matches the dish and pass its id and the query to set_recipe_photo. For more, call again with page 2 and the returned query.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | **yes** | The dish name, in any language, e.g. the recipe name |
+| `ingredients` | `array` | no | Main ingredients, to narrow the search |
+| `query` | `string` | no | Your own search words (English works best); also the query to page on |
+| `page` | `integer` | no |  |
+
+### `set_recipe_photo`
+
+Give a recipe a photo, replacing the one it has. Pass exactly one source: photoId + query from find_recipe_photos (a Pexels photo, credited in Plannie), imageUrl (a photo on the web, such as the main photo on the page the recipe came from), or dataBase64 (the person's own photo, JPEG/PNG/WebP/HEIC up to 8 MB).
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `recipeId` | `string` | **yes** | Recipe id from create_recipe or list_recipes |
+| `photoId` | `string` | no | A photo id from find_recipe_photos |
+| `query` | `string` | no | The query find_recipe_photos returned (required with photoId) |
+| `imageUrl` | `string` | no | An http(s) image URL |
+| `dataBase64` | `string` | no | Base64 image bytes (a data: prefix is fine) |
+
 ### `set_meal`
 
-Schedule a recipe into a meal-plan cell (date + mealType). Provide an existing recipeId (from list_recipes/get_meal_plan) or a recipeName — if no recipe with that name exists yet (case-insensitive match), a recipe with only that name is created, which suits a quick note like "leftovers". When you have ingredients or steps, call create_recipe first and pass its id here (or update_recipe if the recipe exists). Breakfast/lunch/dinner cells hold up to two meals side by side: pass slot 1 for a second meal in the same cell (slot 0 is primary and the default); snack cells only ever use slot 0.
+Schedule a recipe into a meal-plan cell (date + mealType). Provide an existing recipeId (from list_recipes/get_meal_plan) or a recipeName — if no recipe with that name exists yet (case-insensitive match), a recipe with only that name is created, which suits a quick note like "leftovers". When you have ingredients or steps, call create_recipe first and pass its id here (or update_recipe if the recipe exists). A mealtime holds up to 10 dishes in order (slot 0 first), e.g. starter, main course and dessert. By default this sets the first dish (replacing it); pass addDish: true to add another dish after the ones already there, or slot to set the dish at that position.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -190,7 +214,8 @@ Schedule a recipe into a meal-plan cell (date + mealType). Provide an existing r
 | `mealType` | `string` | **yes** |  |
 | `recipeId` | `string` | no | Existing recipe id. Omit to resolve by recipeName instead. |
 | `recipeName` | `string` | no | Recipe name to find (case-insensitive) or auto-create if not found. Ignored when recipeId is given. |
-| `slot` | `number` | no | Cell position: 0 (primary, default) or 1 (second meal in the same cell). Snack cells only use 0. |
+| `slot` | `integer` | no | Dish position in the mealtime (0 = first, the default). The dish there is replaced; a position past the last dish adds one. |
+| `addDish` | `boolean` | no | Add this as another dish after the ones already planned for the mealtime, instead of replacing one. |
 
 ### `remove_meal`
 

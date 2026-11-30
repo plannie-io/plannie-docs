@@ -3,7 +3,7 @@
   "info": {
     "title": "Plannie API",
     "version": "1.0.0",
-    "description": "[← plannie.io](https://plannie.io)  ·  [Developer quick start](https://plannie.io/developers/)  ·  [Log in to Plannie](https://app.plannie.io/login)\n\nPublic API for agents and integrations. Base URL: `https://api.plannie.io` (every path below starts with `/v1`). Machine-readable spec: [`/openapi.json`](https://api.plannie.io/openapi.json). Hosted MCP server: `https://api.plannie.io/mcp`.\n\nTwo ways to authenticate:\n\n* **OAuth 2.1** (MCP clients and assistants): add `https://api.plannie.io/mcp` as a remote MCP server or custom connector and sign in. See \"Connect with OAuth\" below.\n* **API key**: send a `fam_live_…` key as a Bearer token (`Authorization: Bearer fam_live_…`). A household member creates keys in the app under Settings → Integrations.\n\nAPI and MCP access needs the **Premium + MCP** plan.\n\n## Keys\n\nKeys are created in the app (Settings → Integrations) with a name, one or more scopes, and an optional expiry. A key with no expiry never expires on its own; it can still be revoked at any time. The key list in the app shows each key's derived status (`active` / `expired` / `revoked` / `subscription_lapsed` / `api_plan_required`).\n\n## Errors\n\nEvery error is `{ \"error\": string, \"statusCode\": number }`, sometimes with a human-readable `message`. Codes an agent should handle specifically:\n\n| Code | Status | Meaning |\n| --- | --- | --- |\n| `API key expired` | 401 | The key's `expiresAt` has passed. Create a new key. |\n| (invalid/revoked key) | 401 | The key is unknown or was revoked. Create a new key. |\n| `subscription_required` | 403 | The household's Plannie subscription isn't active. All of its keys pause until it is active again — no action needed on the key itself, access resumes automatically. The account owner can manage the subscription at plannie.io. |\n| `api_plan_required` | 403 | The household's current plan doesn't include connected assistants (API/MCP access). The account owner can manage the plan at plannie.io. |\n| `upgrade_required` | 403 | Returned when *creating* a key (`POST /v1/api-keys`) for a household without an active Plannie plan. |\n\n## Connect with OAuth\n\nNo key needed: add `https://api.plannie.io/mcp` as a remote MCP server (or custom connector) in your assistant. ChatGPT, Claude (claude.ai, Claude Desktop and Claude Code), Muse and any spec-compliant MCP client discover OAuth automatically — protected-resource metadata, then authorization-server metadata, then dynamic client registration or a client ID metadata document, then authorization code + PKCE (S256).\n\nSign in on the Plannie consent page and pick the household and the permissions to grant. Only adult members can connect an assistant, and the household needs the Premium + MCP plan. Manage or disconnect assistants under Settings → Integrations → Connected assistants.\n\n* **Claude (claude.ai, Claude Desktop, mobile):** Customize → Connectors (`https://claude.ai/customize/connectors`) → Add custom connector → paste `https://api.plannie.io/mcp` → Connect, then sign in to Plannie. A connector added on the web or in Claude Desktop also shows up in the Claude mobile app.\n* **Claude Code:** `claude mcp add --transport http plannie https://api.plannie.io/mcp`, then run `/mcp` inside a session to log in.\n* **Codex:** `codex mcp add plannie --url https://api.plannie.io/mcp` (sign-in starts automatically, or run `codex mcp login plannie`).\n\n## Connect an agent (MCP)\n\nAny [MCP](https://modelcontextprotocol.io)-compatible client can drive Plannie through the hosted server, no install needed: point the client at `https://api.plannie.io/mcp` (streamable HTTP, stateless) and sign in with OAuth, or send your `fam_live_…` key as a Bearer token.\n\nIt exposes 29 tools (events, tasks, lists, members, activity, meals & recipes, files) and call straight through this REST API, so scopes, key expiry, rate limits, subscription/plan enforcement, and sparkle attribution all apply exactly as documented above — an agent that gets `api_plan_required` from a REST call will see the same message as an MCP tool error.\n\nThe key-based snippets below use `fam_live_…`; replace it with your real key.\n\n### Claude Code\n\n```bash\nclaude mcp add --transport http plannie https://api.plannie.io/mcp \\\n  --header \"Authorization: Bearer fam_live_…\"\n```\n\nLeave out `--header` to sign in with OAuth instead. Run inside a project to register it there, or add `--scope user` to make Plannie available in every project. Verify with `/mcp` inside a session, remove with `claude mcp remove plannie`.\n\n### Claude Desktop & claude.ai\n\nAdd a **custom connector** with the URL `https://api.plannie.io/mcp` and sign in when prompted (see \"Connect with OAuth\"). Nothing to install, and the connector follows you to claude.ai and the Claude mobile app. Turn Plannie on per chat from the composer's connectors menu.\n\n### Cursor\n\nAdd to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` in a repo (that project only):\n\n```json\n{\n  \"mcpServers\": {\n    \"plannie\": {\n      \"url\": \"https://api.plannie.io/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer fam_live_…\" }\n    }\n  }\n}\n```\n\nOr use the one-click **Add to Cursor** button on [plannie.io/developers](https://plannie.io/developers/). Enable the server in Cursor Settings → MCP if it doesn't turn on by itself.\n\n### VS Code\n\nNeeds VS Code 1.101+ with MCP support enabled. One-liner:\n\n```bash\ncode --add-mcp '{\"name\":\"plannie\",\"type\":\"http\",\"url\":\"https://api.plannie.io/mcp\",\"headers\":{\"Authorization\":\"Bearer fam_live_…\"}}'\n```\n\nOr add to `.vscode/mcp.json` in your workspace:\n\n```json\n{\n  \"servers\": {\n    \"plannie\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.plannie.io/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer fam_live_…\" }\n    }\n  }\n}\n```\n\n### Codex CLI\n\nCodex connects to the hosted server directly. With OAuth:\n\n```bash\ncodex mcp add plannie --url https://api.plannie.io/mcp\n```\n\nWith a key, put it in an environment variable and point Codex at the variable's name:\n\n```bash\nexport PLANNIE_API_KEY=fam_live_…\ncodex mcp add plannie --url https://api.plannie.io/mcp --bearer-token-env-var PLANNIE_API_KEY\n```\n\nwhich is equivalent to this in `~/.codex/config.toml`:\n\n```toml\n[mcp_servers.plannie]\nurl = \"https://api.plannie.io/mcp\"\nbearer_token_env_var = \"PLANNIE_API_KEY\"\n```\n\n### Any other client\n\n* Speaks **streamable HTTP with OAuth** → add the hosted URL and sign in.\n* Speaks **streamable HTTP with custom headers** → use the hosted URL + Bearer header (the Cursor-style config above).\n* **stdio only** → bridge to the hosted server with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote): `npx -y mcp-remote https://api.plannie.io/mcp --header \"Authorization: Bearer fam_live_…\"`.\n\n### Troubleshooting\n\n* **401 from `/mcp`** — missing/malformed `Authorization: Bearer fam_live_…` header, or the key was revoked or expired (see the error table above).\n* **403 `api_plan_required` / `subscription_required`** — plan issue, not a config issue; see the error table above.\n* **Tools connect but calls fail with 403** — the key is missing the scope for that tool (e.g. `create_event` needs `calendar.write`, any Files tool needs `files`). Check the key's scopes in Settings → Integrations.\n* **401 from `/mcp` on an OAuth connection** — the response carries a `WWW-Authenticate` header; the token expired or the assistant was disconnected in Settings. The client re-runs sign-in (reconnect it if it doesn't).\n* **Client can't send headers or do OAuth** — use the `mcp-remote` bridge (see \"Any other client\")."
+    "description": "[← plannie.io](https://plannie.io)  ·  [Developer quick start](https://plannie.io/developers/)  ·  [Log in to Plannie](https://app.plannie.io/login)\n\nPublic API for agents and integrations. Base URL: `https://api.plannie.io` (every path below starts with `/v1`). Machine-readable spec: [`/openapi.json`](https://api.plannie.io/openapi.json). Hosted MCP server: `https://api.plannie.io/mcp`.\n\nTwo ways to authenticate:\n\n* **OAuth 2.1** (MCP clients and assistants): add `https://api.plannie.io/mcp` as a remote MCP server or custom connector and sign in. See \"Connect with OAuth\" below.\n* **API key**: send a `fam_live_…` key as a Bearer token (`Authorization: Bearer fam_live_…`). A household member creates keys in the app under Settings → Integrations.\n\nAPI and MCP access needs the **Premium + MCP** plan.\n\n## Keys\n\nKeys are created in the app (Settings → Integrations) with a name, one or more scopes, and an optional expiry. A key with no expiry never expires on its own; it can still be revoked at any time. The key list in the app shows each key's derived status (`active` / `expired` / `revoked` / `subscription_lapsed` / `api_plan_required`).\n\n## Errors\n\nEvery error is `{ \"error\": string, \"statusCode\": number }`, sometimes with a human-readable `message`. Codes an agent should handle specifically:\n\n| Code | Status | Meaning |\n| --- | --- | --- |\n| `API key expired` | 401 | The key's `expiresAt` has passed. Create a new key. |\n| (invalid/revoked key) | 401 | The key is unknown or was revoked. Create a new key. |\n| `subscription_required` | 403 | The household's Plannie subscription isn't active. All of its keys pause until it is active again — no action needed on the key itself, access resumes automatically. The account owner can manage the subscription at plannie.io. |\n| `api_plan_required` | 403 | The household's current plan doesn't include connected assistants (API/MCP access). The account owner can manage the plan at plannie.io. |\n| `upgrade_required` | 403 | Returned when *creating* a key (`POST /v1/api-keys`) for a household without an active Plannie plan. |\n\n## Connect with OAuth\n\nNo key needed: add `https://api.plannie.io/mcp` as a remote MCP server (or custom connector) in your assistant. ChatGPT, Claude (claude.ai, Claude Desktop and Claude Code), Muse and any spec-compliant MCP client discover OAuth automatically — protected-resource metadata, then authorization-server metadata, then dynamic client registration or a client ID metadata document, then authorization code + PKCE (S256).\n\nSign in on the Plannie consent page and pick the household and the permissions to grant. Only adult members can connect an assistant, and the household needs the Premium + MCP plan. Manage or disconnect assistants under Settings → Integrations → Connected assistants.\n\n* **Claude (claude.ai, Claude Desktop, mobile):** Customize → Connectors (`https://claude.ai/customize/connectors`) → Add custom connector → paste `https://api.plannie.io/mcp` → Connect, then sign in to Plannie. A connector added on the web or in Claude Desktop also shows up in the Claude mobile app.\n* **Claude Code:** `claude mcp add --transport http plannie https://api.plannie.io/mcp`, then run `/mcp` inside a session to log in.\n* **Codex:** `codex mcp add plannie --url https://api.plannie.io/mcp` (sign-in starts automatically, or run `codex mcp login plannie`).\n\n## Connect an agent (MCP)\n\nAny [MCP](https://modelcontextprotocol.io)-compatible client can drive Plannie through the hosted server, no install needed: point the client at `https://api.plannie.io/mcp` (streamable HTTP, stateless) and sign in with OAuth, or send your `fam_live_…` key as a Bearer token.\n\nIt exposes 31 tools (events, tasks, lists, members, activity, meals & recipes, files) and call straight through this REST API, so scopes, key expiry, rate limits, subscription/plan enforcement, and sparkle attribution all apply exactly as documented above — an agent that gets `api_plan_required` from a REST call will see the same message as an MCP tool error.\n\nThe key-based snippets below use `fam_live_…`; replace it with your real key.\n\n### Claude Code\n\n```bash\nclaude mcp add --transport http plannie https://api.plannie.io/mcp \\\n  --header \"Authorization: Bearer fam_live_…\"\n```\n\nLeave out `--header` to sign in with OAuth instead. Run inside a project to register it there, or add `--scope user` to make Plannie available in every project. Verify with `/mcp` inside a session, remove with `claude mcp remove plannie`.\n\n### Claude Desktop & claude.ai\n\nAdd a **custom connector** with the URL `https://api.plannie.io/mcp` and sign in when prompted (see \"Connect with OAuth\"). Nothing to install, and the connector follows you to claude.ai and the Claude mobile app. Turn Plannie on per chat from the composer's connectors menu.\n\n### Cursor\n\nAdd to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` in a repo (that project only):\n\n```json\n{\n  \"mcpServers\": {\n    \"plannie\": {\n      \"url\": \"https://api.plannie.io/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer fam_live_…\" }\n    }\n  }\n}\n```\n\nOr use the one-click **Add to Cursor** button on [plannie.io/developers](https://plannie.io/developers/). Enable the server in Cursor Settings → MCP if it doesn't turn on by itself.\n\n### VS Code\n\nNeeds VS Code 1.101+ with MCP support enabled. One-liner:\n\n```bash\ncode --add-mcp '{\"name\":\"plannie\",\"type\":\"http\",\"url\":\"https://api.plannie.io/mcp\",\"headers\":{\"Authorization\":\"Bearer fam_live_…\"}}'\n```\n\nOr add to `.vscode/mcp.json` in your workspace:\n\n```json\n{\n  \"servers\": {\n    \"plannie\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.plannie.io/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer fam_live_…\" }\n    }\n  }\n}\n```\n\n### Codex CLI\n\nCodex connects to the hosted server directly. With OAuth:\n\n```bash\ncodex mcp add plannie --url https://api.plannie.io/mcp\n```\n\nWith a key, put it in an environment variable and point Codex at the variable's name:\n\n```bash\nexport PLANNIE_API_KEY=fam_live_…\ncodex mcp add plannie --url https://api.plannie.io/mcp --bearer-token-env-var PLANNIE_API_KEY\n```\n\nwhich is equivalent to this in `~/.codex/config.toml`:\n\n```toml\n[mcp_servers.plannie]\nurl = \"https://api.plannie.io/mcp\"\nbearer_token_env_var = \"PLANNIE_API_KEY\"\n```\n\n### Any other client\n\n* Speaks **streamable HTTP with OAuth** → add the hosted URL and sign in.\n* Speaks **streamable HTTP with custom headers** → use the hosted URL + Bearer header (the Cursor-style config above).\n* **stdio only** → bridge to the hosted server with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote): `npx -y mcp-remote https://api.plannie.io/mcp --header \"Authorization: Bearer fam_live_…\"`.\n\n### Troubleshooting\n\n* **401 from `/mcp`** — missing/malformed `Authorization: Bearer fam_live_…` header, or the key was revoked or expired (see the error table above).\n* **403 `api_plan_required` / `subscription_required`** — plan issue, not a config issue; see the error table above.\n* **Tools connect but calls fail with 403** — the key is missing the scope for that tool (e.g. `create_event` needs `calendar.write`, any Files tool needs `files`). Check the key's scopes in Settings → Integrations.\n* **401 from `/mcp` on an OAuth connection** — the response carries a `WWW-Authenticate` header; the token expired or the assistant was disconnected in Settings. The client re-runs sign-in (reconnect it if it doesn't).\n* **Client can't send headers or do OAuth** — use the `mcp-remote` bridge (see \"Any other client\")."
   },
   "components": {
     "securitySchemes": {
@@ -2301,7 +2301,7 @@
         "tags": [
           "recipes"
         ],
-        "description": "Adds a recipe to the household recipe box. `ingredients` is a plain list of strings — it also feeds grocery-list generation. Optionally send `ingredientsStructured` and `steps` instead (they win when both are sent); the plain fields are then derived from them.",
+        "description": "Adds a recipe to the household recipe box. `ingredients` is a plain list of strings — it also feeds grocery-list generation. Optionally send `ingredientsStructured` and `steps` instead (they win when both are sent); the plain fields are then derived from them. Send `imageUrl` (for example the photo on the page the recipe came from) and Plannie stores a copy as the recipe's photo; when it can't be fetched the recipe is still created and the response carries `imageUrlError`. A recipe added with an API key and no photo gets one in the background: a stock photo that clearly shows the dish (credited, `imageSource: \"pexels\"`) within seconds, or else Plannie's default dish photo (`imageSource: \"plannie\"`); `enrichingSince` is set while that runs. Set your own any time with `POST /v1/recipes/{id}/image/url`, `/image` or a photo from `POST /v1/recipes/photo-search`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2484,6 +2484,11 @@
                       ]
                     },
                     "maxItems": 5
+                  },
+                  "imageUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2000
                   }
                 },
                 "required": [
@@ -2736,6 +2741,213 @@
         }
       }
     },
+    "/v1/recipes/{id}/image": {
+      "post": {
+        "summary": "Upload a recipe photo",
+        "tags": [
+          "recipes"
+        ],
+        "description": "Sets the recipe's photo from your own image: send `multipart/form-data` with one `file` field, or JSON `{ \"dataBase64\": \"…\" }` (a `data:image/...;base64,` prefix is fine). JPEG, PNG, WebP or HEIC, up to 8 MB. Replaces any photo the recipe had.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a recipe photo",
+        "tags": [
+          "recipes"
+        ],
+        "description": "Removes the photo; the recipe shows its emoji again.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/recipes/{id}/image/url": {
+      "post": {
+        "summary": "Set a recipe photo from a URL",
+        "tags": [
+          "recipes"
+        ],
+        "description": "Downloads the image at `url` and sets it as the recipe's photo (Plannie keeps its own copy). Use the photo from the page the recipe came from. Replaces any photo the recipe had. 400 when the URL is not a reachable public image.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/recipes/{id}/image/stock": {
+      "post": {
+        "summary": "Set a recipe photo from photo search",
+        "tags": [
+          "recipes"
+        ],
+        "description": "Sets a photo found with `POST /v1/recipes/photo-search` as the recipe's photo, with its Pexels credit. Pass the photo's `id` as `photoId` and the search's `query`. Plannie Premium.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "pexels"
+                    ]
+                  },
+                  "photoId": {
+                    "type": "string",
+                    "pattern": "^\\d{1,20}$"
+                  },
+                  "query": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "provider",
+                  "photoId",
+                  "query"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/recipes/photo-search": {
+      "post": {
+        "summary": "Search dish photos",
+        "tags": [
+          "recipes"
+        ],
+        "description": "Finds stock photos (Pexels) for a dish by its `name` (and optionally `ingredients`). Returns `query` and up to a page of `photos` (`id`, `alt`, `thumbUrl`, photographer credit); `hasMore` pages on with `page` and the returned `query`. Apply one with `POST /v1/recipes/{id}/image/stock`. Plannie Premium.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "ingredients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "maxItems": 100,
+                    "default": []
+                  },
+                  "query": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "default": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/v1/recipes/{id}/rating": {
       "put": {
         "summary": "Rate a recipe",
@@ -2942,7 +3154,7 @@
         "tags": [
           "meals"
         ],
-        "description": "Puts a recipe on the plan at `date` × `mealType`. Breakfast/lunch/dinner cells hold up to two meals (`slot` 0 and 1, side by side); snack cells hold one. Omitting `slot` takes the first free one.",
+        "description": "Puts a recipe on the plan at `date` × `mealType`. A mealtime holds up to 10 dishes, in order (`slot` 0 first). By default the dish is added last; `position` inserts it there (later dishes move down); `slot` replaces the dish at that position. 409 when the mealtime is full.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2970,20 +3182,14 @@
                     "format": "uuid"
                   },
                   "slot": {
-                    "anyOf": [
-                      {
-                        "type": "number",
-                        "enum": [
-                          0
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "enum": [
-                          1
-                        ]
-                      }
-                    ]
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9
                   }
                 },
                 "required": [
@@ -3009,7 +3215,7 @@
         "tags": [
           "meals"
         ],
-        "description": "Moves an already-scheduled meal to a different day, meal type, or slot.",
+        "description": "Moves an already-scheduled dish to a different day or meal type, or to another position in its own mealtime. `slot` is the position among the other dishes there (omitted = last); they move down to make room. 409 when the target mealtime already holds 10 dishes.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3033,26 +3239,14 @@
                     ]
                   },
                   "slot": {
-                    "anyOf": [
-                      {
-                        "type": "number",
-                        "enum": [
-                          0
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "enum": [
-                          1
-                        ]
-                      }
-                    ]
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9
                   }
                 },
                 "required": [
                   "date",
-                  "mealType",
-                  "slot"
+                  "mealType"
                 ],
                 "additionalProperties": false
               }

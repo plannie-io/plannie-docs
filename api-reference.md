@@ -106,6 +106,11 @@ The household recipe box that meal planning draws from. Scopes: `meals.read` / `
 | `POST /v1/recipes/` | Create a recipe |
 | `PATCH /v1/recipes/{id}` | Update a recipe |
 | `DELETE /v1/recipes/{id}` | Delete a recipe |
+| `POST /v1/recipes/{id}/image` | Upload a recipe photo |
+| `DELETE /v1/recipes/{id}/image` | Remove a recipe photo |
+| `POST /v1/recipes/{id}/image/url` | Set a recipe photo from a URL |
+| `POST /v1/recipes/{id}/image/stock` | Set a recipe photo from photo search |
+| `POST /v1/recipes/photo-search` | Search dish photos |
 | `PUT /v1/recipes/{id}/rating` | Rate a recipe |
 | `DELETE /v1/recipes/{id}/rating` | Remove a recipe rating |
 

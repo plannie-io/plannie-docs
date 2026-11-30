@@ -10,7 +10,7 @@
     "The REST API base URL is https://api.plannie.io/v1 — every request needs `Authorization: Bearer <token>`, where the token is a `fam_live_…` API key or an OAuth access token.",
     "The hosted MCP endpoint is `POST https://api.plannie.io/mcp` (streamable HTTP, stateless, no session). Point any MCP client at that URL and sign in with OAuth, or send the API key as a Bearer header — no install required.",
     "The npm package for a local/stdio MCP server is `plannie-mcp` (unscoped) — NOT `@plannie/mcp`. `npx -y plannie-mcp` runs it; it needs `PLANNIE_API_URL` and `PLANNIE_API_KEY` env vars. Prefer the hosted endpoint when the client supports remote MCP.",
-    "There are 29 MCP tools, covering events, tasks, lists, household members/activity, meals/recipes, and files — see mcp-tools.md for the full list and parameters.",
+    "There are 31 MCP tools, covering events, tasks, lists, household members/activity, meals/recipes, and files — see mcp-tools.md for the full list and parameters.",
     "Scopes are per area (`calendar.read`, `calendar.write`, `tasks.read`, `meals.write`, `files`, …); a key or OAuth grant only reaches the areas it was given.",
     "API/MCP access requires the household to be on the Plannie 'Premium + MCP' plan. There is no free trial of API access.",
     "Errors are `{ \"error\": string, \"statusCode\": number }`; MCP tool errors carry that same message verbatim in the tool result's text.",
