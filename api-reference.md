@@ -7,7 +7,7 @@ deployed API), or browse them at `https://api.plannie.io/docs`.
 
 ## members
 
-Read-only household member directory — use it to resolve the member ids referenced by events, tasks, chores and check-ins. Available to any valid key, no scope required.
+Read-only household member directory — use it to resolve the member ids referenced by events, tasks, chores and check-ins. `isMe: true` marks the caller's own member (the signed-in person, or the adult who connected an assistant); `me` is accepted wherever a member id is. Available to any valid key, no scope required.
 
 | Endpoint | Summary |
 | --- | --- |
@@ -88,6 +88,16 @@ Lists (grocery, packing, notes) with sections and blocks — checklist items, he
 | `PATCH /v1/lists/{listId}/blocks/reorder` | Reorder blocks |
 | `PATCH /v1/lists/{listId}/blocks/{blockId}/move` | Move a block to another list |
 
+## notes
+
+Notes: short post-its a family member puts up for the whole family or chosen members, optionally asking each person to confirm they have read them, shown in the app and by push. A note to the whole family also shows on shared screens; a note to chosen people never does. A connected assistant (OAuth) acts as the adult who connected it: it sees what that adult may see, writes as that adult and takes down only that adult's notes. A manual API key sees notes to the whole family only and cannot write. Scope: `notes`.
+
+| Endpoint | Summary |
+| --- | --- |
+| `GET /v1/notes/` | List notes |
+| `POST /v1/notes/` | Put up a note |
+| `DELETE /v1/notes/{id}` | Take down a note |
+
 ## activity
 
 The household activity feed: an audit trail of changes with actor attribution (app member or API key). Scope: `activity.read`.
@@ -149,3 +159,15 @@ The family document library ("Files"): folders, Latest uploads (unfiled files th
 | `POST /v1/library/uploads/{id}/complete` | Confirm a file upload |
 | `GET /v1/library/files/{id}/url` | Get a signed download URL for a file |
 | `POST /v1/library/files/ingest` | Upload a small file from base64 (API keys only) |
+| `POST /v1/library/documents` | Create a document |
+| `PATCH /v1/library/files/{id}/document-settings` | Change a document's edit settings |
+| `POST /v1/library/files/{id}/copy` | Copy a document |
+| `GET /v1/library/files/{id}/document` | Read a document's content |
+| `PUT /v1/library/files/{id}/document` | Replace a document's text from Markdown |
+| `POST /v1/library/files/{id}/doc/check` | Tick or untick a checklist item in a document |
+| `GET /v1/library/files/{id}/versions` | List a document's versions |
+| `GET /v1/library/files/{id}/versions/{versionId}` | Read one version of a document |
+| `POST /v1/library/files/{id}/versions/{versionId}/restore` | Restore an earlier version of a document |
+| `POST /v1/library/files/{id}/document/append` | Add Markdown to the end of a document |
+| `POST /v1/library/files/{id}/doc/read` | Mark a document as read |
+| `POST /v1/library/files/{id}/doc/images` | Upload an image for a document |

@@ -41,7 +41,9 @@ Sign in on the Plannie consent page and pick the household and the permissions t
 
 Any [MCP](https://modelcontextprotocol.io)-compatible client can drive Plannie through the hosted server, no install needed: point the client at `https://api.plannie.io/mcp` (streamable HTTP, stateless) and sign in with OAuth, or send your `fam_live_…` key as a Bearer token.
 
-It exposes 31 tools (events, tasks, lists, members, activity, meals & recipes, files) and call straight through this REST API, so scopes, key expiry, rate limits, subscription/plan enforcement, and sparkle attribution all apply exactly as documented above — an agent that gets `api_plan_required` from a REST call will see the same message as an MCP tool error.
+It exposes 41 tools (events, tasks, lists, members, activity, meals & recipes, files, documents, notes) and call straight through this REST API, so scopes, key expiry, rate limits, subscription/plan enforcement, and sparkle attribution all apply exactly as documented above — an agent that gets `api_plan_required` from a REST call will see the same message as an MCP tool error.
+
+**Acting for the signed-in person.** `get_members` / `GET /v1/households/me/members` marks the caller's member with `isMe: true`. Every member field (`memberId`, `memberIds`, `assigneeIds`) accepts `me` for that person. With an OAuth connection that is the adult who signed in; a family-wide `fam_live_` key has no "me" and gets 400 with a message to pass a member id.
 
 The key-based snippets below use `fam_live_…`; replace it with your real key.
 

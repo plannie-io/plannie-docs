@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Generated from a live `tools/list` call against `https://api.plannie.io/mcp`. 31 tools.
+Generated from a live `tools/list` call against `https://api.plannie.io/mcp`. 41 tools.
 
 ### `list_events`
 
@@ -10,12 +10,12 @@ List family calendar events in a date range (ISO 8601). Recurring events are exp
 | --- | --- | --- | --- |
 | `from` | `string` | **yes** | Range start, ISO 8601 datetime |
 | `to` | `string` | **yes** | Range end, ISO 8601 datetime |
-| `memberId` | `string` | no | Only events assigned to this member id |
+| `memberId` | `string` | no | Only events assigned to this member id. Use `me` for the person who is signed in. |
 | `query` | `string` | no | Free-text search over title, location and notes (case-insensitive) |
 
 ### `create_event`
 
-Create a family calendar event. Times are ISO 8601 with offset. memberIds come from get_members — call it first to resolve names like "Vera" to ids.
+Create a family calendar event. Times are ISO 8601 with offset. memberIds come from get_members — call it first to resolve names like "Vera" to ids, or use `me` for the person who is signed in.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Create a family calendar event. Times are ISO 8601 with offset. memberIds come f
 | `meetingUrl` | `string` | no | Video meeting join link (https) |
 | `showAs` | `string` | no | Whether the event blocks time; default busy |
 | `recurrenceRule` | `string` | no | RRULE string, e.g. FREQ=WEEKLY;BYDAY=TH |
-| `memberIds` | `array` | no | Member ids from get_members |
+| `memberIds` | `array` | no | Member ids from get_members. Use `me` for the person who is signed in. |
 
 ### `update_event`
 
@@ -45,7 +45,7 @@ Update an event. For recurring events set editScope: "this" (one instance, requi
 | `notes` | `string` | no |  |
 | `meetingUrl` | `string | null` | no | Video meeting join link (https); null removes it |
 | `showAs` | `string` | no | Whether the event blocks time |
-| `memberIds` | `array` | no |  |
+| `memberIds` | `array` | no | Everyone the event is for after the change (member ids from get_members). Use `me` for the person who is signed in. |
 | `editScope` | `string` | no |  |
 | `instanceStartsAt` | `string` | no | Required when editScope is "this" |
 
@@ -61,32 +61,33 @@ Delete an event. For recurring events set scope: "this" (requires instanceStarts
 
 ### `list_tasks`
 
-List the family's to-dos across all lists (or one list), with assignees, deadlines, description and subtasks. Optionally filter by member, deadline or completion.
+List the family's to-dos across all lists (or one list), with assignees, deadlines, description and subtasks. Optionally filter by member, deadline or completion. To edit, rename or untick a task use update_list_item, to delete it use delete_list_items, to move it use reorder_list_items: pass its listId and its id as the item id.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `listId` | `string` | no | Only tasks on this list (from get_lists) |
-| `memberId` | `string` | no | Only tasks assigned to this member (from get_members) |
+| `memberId` | `string` | no | Only tasks assigned to this member (from get_members). Use `me` for the person who is signed in. |
 | `dueBefore` | `string` | no | Only tasks with a deadline at or before this moment, ISO 8601 with offset |
 | `completed` | `boolean` | no |  |
 
 ### `create_task`
 
-Add a one-off to-do for the family (not a recurring habit/chore). It goes on the family's To-do list unless you pass listId (created if the family has none). Optionally assign it (memberId from get_members), give it a deadline, a description (notes shown when the task is opened) and subtasks.
+Add a one-off to-do for the family (not a recurring habit/chore). It goes on the family's To-do list unless you pass listId (created if the family has none). Optionally assign it (memberId from get_members, or `me` for the person who is signed in), give it a deadline, a description (notes shown when the task is opened), subtasks, and a reward in stars that the assignee earns when it's checked off.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `label` | `string` | **yes** |  |
-| `memberId` | `string` | no | Member id from get_members |
+| `memberId` | `string` | no | Member id from get_members. Use `me` for the person who is signed in. |
 | `listId` | `string` | no | List to add it to (from get_lists). Defaults to the To-do list. |
 | `dueDate` | `string` | no | Deadline, ISO 8601 with offset in the household timezone, e.g. 2026-11-02T17:30:00+01:00. For a day with no time, use local midnight. |
 | `hasTime` | `boolean` | no | Whether dueDate carries a time of day. Defaults to true unless the time is local midnight. |
 | `description` | `string` | no | Notes shown when the task is opened. Each line becomes its own text paragraph, above any subtasks. |
 | `subtasks` | `array` | no | Checkable steps inside the task, in order. One level only: subtasks cannot have subtasks. |
+| `stars` | `integer` | no | Stars (or tickets — the household's reward currency) each assignee earns when the task is checked off. 0–100; only meaningful with an assignee. |
 
 ### `complete_task`
 
-Mark a to-do (or one of its subtasks) as done. taskId comes from list_tasks.
+Mark a to-do (or one of its subtasks) as done. taskId comes from list_tasks. To untick, edit or rename it use update_list_item; to delete it use delete_list_items.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -95,10 +96,11 @@ Mark a to-do (or one of its subtasks) as done. taskId comes from list_tasks.
 
 ### `get_lists`
 
-Get all family lists (shopping, packing, …) with their items.
+Get the family's shared lists (shopping, packing, …) with their items, plus the connected person's own private lists (visibility: 'personal'). Other members' private lists are never included. Like the app, lists with "Hide done" on (hideDone: true) leave their checked-off items out and say how many in hiddenDoneCount; pass includeDone: true to get those too. A task's paragraph children are its notes, its task children are subtasks.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
+| `includeDone` | `boolean` | no | Also return checked-off items on lists that hide them in the app. Use it to find done items to untick or delete. |
 
 ### `add_list_item`
 
@@ -112,19 +114,55 @@ Adds an item to a shopping or to-do list in the family's Plannie. Get listId fro
 | `subtasks` | `array` | no | Checkable steps inside the task, in order. One level only: subtasks cannot have subtasks. |
 | `dueDate` | `string` | no | Deadline, ISO 8601 with offset in the household timezone, e.g. 2026-11-02T17:30:00+01:00. For a day with no time, use local midnight. |
 | `hasTime` | `boolean` | no | Whether dueDate carries a time of day. Defaults to true unless the time is local midnight. |
+| `stars` | `integer` | no | Stars (or tickets — the household's reward currency) each assignee earns when the task is checked off. 0–100; only meaningful with an assignee. |
 
 ### `check_list_item`
 
-Checks off an item on a family list, marking it complete.
+Checks off an item on a family list, marking it complete. It stays on the list as done; to untick it use update_list_item with done: false, to remove it use delete_list_items.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `listId` | `string` | **yes** |  |
 | `itemId` | `string` | **yes** |  |
 
+### `update_list_item`
+
+Edits or renames a to-do, task or item (or a subtask) on any list the person can see, including their own private lists: its text, notes, deadline, assignees, stars, or whether it is checked off (done: false unticks it). Only the fields you pass change. Get listId and itemId from get_lists or list_tasks (a task is an item on a list: its id is the itemId).
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `listId` | `string` | **yes** |  |
+| `itemId` | `string` | **yes** | The item or subtask id from get_lists |
+| `label` | `string` | no | New text for the item |
+| `description` | `string` | no | The item's notes, shown when it is opened. Replaces the current notes; each line becomes a paragraph. Pass an empty string to remove them. Not available on subtasks. |
+| `dueDate` | ` | null` | no | Deadline, ISO 8601 with offset in the household timezone, e.g. 2026-11-02T17:30:00+01:00. For a day with no time, use local midnight. Pass null to remove the deadline. |
+| `hasTime` | `boolean` | no | Whether dueDate carries a time of day. Defaults to true unless the time is local midnight. |
+| `done` | `boolean` | no | true checks the item off, false unticks it |
+| `memberIds` | `array` | no | Who the item is assigned to (ids from get_members). Replaces the current assignees; [] unassigns. Use `me` for the person who is signed in. |
+| `stars` | `integer` | no | Stars (or tickets — the household's reward currency) each assignee earns when the task is checked off. 0–100; only meaningful with an assignee. 0 removes the reward. |
+
+### `delete_list_items`
+
+Permanently deletes to-dos, tasks or items (or subtasks) from any list the person can see, including their own private lists, together with their notes and subtasks. Unlike check_list_item, nothing is kept. To clear out checked-off items, call get_lists with includeDone: true and pass the done items' ids. Ids from list_tasks work too. There is no undo: delete only what the person asked for.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `listId` | `string` | **yes** |  |
+| `itemIds` | `array` | **yes** | Item or subtask ids from get_lists |
+
+### `reorder_list_items`
+
+Puts the to-dos, tasks or items on a list (shared, or the person's own private one) in a new order (or a task's subtasks, with parentId). Pass the items to move in the order they should appear. Anything you leave out, such as headings or hidden checked-off items, keeps its place, and the items you pass fill the remaining places in your order. To move an item above a heading, include the heading's id too.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `listId` | `string` | **yes** |  |
+| `itemIds` | `array` | **yes** | Ids from get_lists, in the new order |
+| `parentId` | `string` | no | Reorder this task's subtasks instead of the list's top-level items |
+
 ### `get_members`
 
-Get the family members (id, name, nicknames, role, color). Call this first to resolve names or nicknames like "Vera" or "Dad" into the member ids other tools need.
+Get the family members (id, name, nicknames, role, color). Call this first to resolve names or nicknames like "Vera" or "Dad" into the member ids other tools need. Each member has `isMe`: `true` marks the person who is signed in (the adult who connected you). Use `me` for the person who is signed in wherever a tool takes a member; a family-wide API key has no `me`.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -234,7 +272,7 @@ List every family folder (top-level and nested), plus the storage/inbox usage me
 
 ### `list_files`
 
-List family files, optionally narrowed to one folder, Latest uploads, or starred files. Each file carries its details (summary, dates, facts) and its folderPath. Files has **Latest uploads** (unfiled files: they land there, expire after a set number of days unless moved into a folder, and have a separate cap) and **folders** (kept files count toward the family's storage limit). Storage, Latest-uploads and per-file size caps apply; list_folders reports current usage. Private files and folders are never visible to assistants.
+List family files, optionally narrowed to one folder, Latest uploads, or starred files. Each file carries its details (summary, dates, facts), its folderPath and its kind ("upload" for a stored file, "document" for a Plannie document: read it with get_document). Files has **Latest uploads** (unfiled files: they land there, expire after a set number of days unless moved into a folder, and have a separate cap) and **folders** (kept files count toward the family's storage limit). Storage, Latest-uploads and per-file size caps apply; list_folders reports current usage. Private files and folders are never visible to assistants.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -246,7 +284,7 @@ List family files, optionally narrowed to one folder, Latest uploads, or starred
 
 ### `search_files`
 
-Search family files by name and, where the plan supports it, by summary, facts and document text. Each result carries its details and folderPath. Private files never match.
+Search family files by name and, where the plan supports it, by summary, facts and document text. Each result carries its details, folderPath and kind ("upload" or "document"; read a document with get_document). Private files never match.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -255,7 +293,7 @@ Search family files by name and, where the plan supports it, by summary, facts a
 
 ### `get_file_url`
 
-Get a signed URL to view or download a file's bytes. Valid for 10 minutes. Returns an error if the file is still processing.
+Get a signed URL to view or download a file's bytes. Valid for 10 minutes. Returns an error if the file is still processing. A Plannie document (kind "document") has no download: read it with get_document.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -298,12 +336,12 @@ Record a file's details: category, one-line summary, dates (YYYY-MM-DD: document
 | `documentDate` | `string | null` | no | YYYY-MM-DD: when the document was issued, taken or given |
 | `dueAt` | ` | null` | no | YYYY-MM-DD: the next deadline, renewal or dose |
 | `validUntil` | ` | null` | no | YYYY-MM-DD: expiry date |
-| `memberIds` | `array` | no | Family member ids the document concerns (from get_members) |
+| `memberIds` | `array` | no | Family member ids the document concerns (from get_members). Use `me` for the person who is signed in. |
 | `facts` | `array` | no | Up to 12 facts a parent would look up later, e.g. { "label": "Vaccine", "value": "TBE" }. Replaces the current list. |
 
 ### `get_file`
 
-Get one file with its details (summary, dates, people, facts); with includeText, also its document text (up to 20,000 characters).
+Get one file with its details (summary, dates, people, facts) and its kind ("upload" or "document"); with includeText, also its extracted text (up to 20,000 characters). For a Plannie document use get_document.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -336,3 +374,68 @@ Create a family folder (always visible to the whole household — agents cannot 
 | `name` | `string` | **yes** |  |
 | `color` | `string` | no | Defaults to "sky" |
 | `parentId` | `string` | no | Parent folder id; omit to create at the top level |
+
+### `create_document`
+
+Create a Plannie document (a page of text the family can read and edit in Files), optionally with starting text as Markdown and in a folder. `name` is the title; a leading "# Title" line in the Markdown is dropped. Markdown subset: `##`-`####` headings (levels 1-3), `-` bullets, `1.` numbers, `- [ ]` / `- [x]` checklists, `---` dividers, pipe tables (up to 6 columns and 40 rows), **bold**, _italic_ and [links](https://...). Anything else becomes a paragraph. A document has at most 200 blocks and 2,000 characters per block; over that the answer is 422 with the reason and nothing is changed. Images cannot be added. Returns the file; use get_document to read it back.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | **yes** | Document name, used as its title |
+| `markdown` | `string` | no | Starting text as Markdown |
+| `folderId` | `string` | no | Folder id from list_folders; omit for the top level |
+
+### `get_document`
+
+Read a Plannie document as Markdown (title as "# …", headings, lists, "- [ ]" checklists, tables). Use the fileId of a file whose kind is "document" (list_files, search_files).
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `fileId` | `string` | **yes** | A document's file id |
+
+### `update_document`
+
+Replace the WHOLE text of a document with new Markdown. The previous text is kept as a version the owner can restore. A leading "# Title" line renames the document; without one the title stays. To add to the end instead, use append_to_document. Needs edit rights: this acts with the rights of the adult who connected you. Markdown subset: `##`-`####` headings (levels 1-3), `-` bullets, `1.` numbers, `- [ ]` / `- [x]` checklists, `---` dividers, pipe tables (up to 6 columns and 40 rows), **bold**, _italic_ and [links](https://...). Anything else becomes a paragraph. A document has at most 200 blocks and 2,000 characters per block; over that the answer is 422 with the reason and nothing is changed. Images cannot be added. An image line stays an image only if that image is already in the document; read it with get_document first and keep those lines.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `fileId` | `string` | **yes** | A document's file id |
+| `markdown` | `string` | **yes** | The complete new text as Markdown |
+
+### `append_to_document`
+
+Add Markdown to the end of a document; nothing already in it changes. A "#" line becomes a level 1 heading. Needs edit rights: this acts with the rights of the adult who connected you. Markdown subset: `##`-`####` headings (levels 1-3), `-` bullets, `1.` numbers, `- [ ]` / `- [x]` checklists, `---` dividers, pipe tables (up to 6 columns and 40 rows), **bold**, _italic_ and [links](https://...). Anything else becomes a paragraph. A document has at most 200 blocks and 2,000 characters per block; over that the answer is 422 with the reason and nothing is changed. Images cannot be added.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `fileId` | `string` | **yes** | A document's file id |
+| `markdown` | `string` | **yes** | Markdown to add |
+
+### `list_notes`
+
+List the family notes (short post-its) that are up now and that the adult who connected you may see: notes to the whole family, notes sent to them and notes they wrote. For notes they wrote, `recipients` shows each person's seenAt and ackedAt, so you can tell who has read or confirmed. Use get_members to turn member ids into names. Reading notes here does not mark them as read.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `waitingForMe` | `boolean` | no | Only notes waiting for the adult who connected you to read or confirm |
+
+### `create_note`
+
+Put up a note (a short post-it, up to 500 characters) as the adult who connected you. It goes to the whole family (default) or to chosen members, and everyone it is sent to gets a push. A note to the whole family also shows on shared screens, where anyone passing can read it; a note to chosen members never does. You can ask each person to confirm they have read it, and set when it comes down (end of today or a date and time); otherwise it comes down by itself when everyone it was sent to has read it (and after 14 days at the latest), while a note to only yourself stays until taken down. Use list_notes later to see who has confirmed.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `text` | `string` | **yes** | The note, up to 500 characters |
+| `audience` | `string` | no | `family` = everyone (default), `members` = only the people in memberIds |
+| `memberIds` | `array` | no | For audience `members`: member ids from get_members. An empty list means only the adult who connected you (a reminder to themselves). Use `me` for the person who is signed in. |
+| `askToConfirm` | `boolean` | no | Ask each person to confirm they have read it |
+| `color` | `string` | no | Post-it colour from the family palette. Omit for the adult's own colour |
+| `until` | `string` | no | When it comes down: "endOfToday" or an ISO 8601 date and time with offset, e.g. 2026-12-11T18:00:00+01:00. Omit to have it come down when everyone has read it |
+
+### `remove_note`
+
+Take down a note the adult who connected you wrote. It disappears for everyone at once. Notes written by someone else cannot be taken down here.
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `noteId` | `string` | **yes** | A note id from list_notes |
